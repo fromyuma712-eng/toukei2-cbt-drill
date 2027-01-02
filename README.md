@@ -1,5 +1,9 @@
 # 統計検定2級 CBTドリル
 
+![platform: web browser](https://img.shields.io/badge/platform-web%20browser-lightgrey.svg)
+
+日本語 | [English](README.en.md)
+
 統計検定2級のCBT形式に合わせた自己採点式の学習ツール。単一HTMLファイルで動作し、外部依存もサーバ側処理も持たない。学習履歴は `localStorage` に保持する。
 
 ## 設計
@@ -25,6 +29,10 @@
 ## 著作権について
 
 本ツールは市販の問題集・過去問の文言や数値を複製していない。出題は全て、統計学上の論点（例：「母比率の差の検定を両側で行う」）のみを抽出し、設問文・数値・選択肢・解説を独自に記述したテンプレートから生成する。統計学の理論そのものは著作物ではないため、この構成において第三者の著作権に触れる部分はない。
+
+## 貢献
+
+不具合の報告と提案は [CONTRIBUTING.md](CONTRIBUTING.md)、脆弱性の報告は [SECURITY.md](SECURITY.md) を見てください。変更の経緯は [CHANGELOG.md](CHANGELOG.md) にあります。
 
 ## AI の使用について
 
