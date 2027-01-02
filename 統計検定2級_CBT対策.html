@@ -205,10 +205,13 @@ code,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .btn.acc{border-color:var(--accent);color:var(--accent-text)}
 .btn.acc:hover{background:var(--accent);color:#0d0d0f}
 .btn.ghost{border-color:var(--line);color:var(--sub)}
+.btn.ghost:hover{color:var(--paper)}
 .bmk{width:40px;height:40px;border:1px solid var(--line);background:transparent;color:var(--dim);
   cursor:pointer;font-size:15px;line-height:1;flex:0 0 auto}
 .bmk.on{border-color:var(--accent);color:var(--accent-text)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=date]{font-family:var(--mono);font-size:16px;color:var(--ink);background:transparent;border:1px solid var(--line);padding:8px 10px;min-height:44px}
+:root[data-theme="dark"] input[type=date]{color-scheme:dark}
 .verdict{font-family:var(--mono);font-size:13px;letter-spacing:.12em;margin:10px 0 4px}
 .verdict.ok{color:var(--ok)} .verdict.ng{color:var(--ng)}
 .ansline{border-left:2px solid var(--accent);padding-left:10px;margin:8px 0;font-weight:600}
@@ -2114,7 +2117,6 @@ const bookmarks = {
 /* =========================================================================
    07. 画面
    ========================================================================= */
-const EXAM_DATE = new Date("2000-01-01T00:00:00+09:00");
 const view = document.getElementById("view");
 const TABS = [["home","HOME"],["practice","練習"],["exam","本番模試"],["review","復習"],
               ["glossary","用語・数式"],["tables","数表"],["stats","成績"]];
@@ -2158,17 +2160,19 @@ function renderNav(){
     tab=b.dataset.t; render();
   });
 }
+/* 受験日は利用者が任意で設定する（端末内にだけ保存する）。未設定なら何も表示しない。 */
 function countdown(){
-  const d = EXAM_DATE - new Date();
-  if(d<0) return "受験日を経過";
-  const days=Math.floor(d/86400000), h=Math.floor(d/3600000)%24;
-  return `${days}日${h}時間`;
+  const v=store.get("examDate","");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v)) return "";
+  const [y,m,d]=v.split("-").map(Number), now=new Date();
+  const days=Math.round((new Date(y,m-1,d)-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+  return days<0 ? "受験日を経過" : days===0 ? "受験日は今日" : `受験日まで ${days}日`;
 }
 function specline(){
   const st=store.get("stats",{});
   const n=Object.values(st).reduce((s,e)=>s+e.n,0), c=Object.values(st).reduce((s,e)=>s+e.c,0);
   document.getElementById("specline").textContent =
-    `TEMPLATES ${T.length} ∧ 出題領域 9 ∧ 解答 ${n} ∧ 正答率 ${n?Math.round(c/n*100):0}% ∧ 本番まで ${countdown()}`;
+    `TEMPLATES ${T.length} ∧ 出題領域 9 ∧ 解答 ${n} ∧ 正答率 ${n?Math.round(c/n*100):0}%`+(countdown()?` ∧ ${countdown()}`:"");
 }
 setInterval(specline, 60000);
 
@@ -2257,14 +2261,21 @@ function viewHome(){
   return `
   <section class="panel"><span class="bl"></span><span class="br"></span>
     <h2 id="s1">A. 本ツールについて</h2>
+    <div class="row" style="margin-bottom:14px">
+      <button class="btn acc" id="homePractice">練習を始める</button>
+      <button class="btn ghost" id="homeExam">本番模試へ</button>
+    </div>
     <p class="lead">統計検定2級のCBT形式に合わせた自己採点式ドリルである。全ての問題は<b>パラメータ化テンプレート</b>から乱数で生成されるため、同じ問題は二度と出ない。参考書の問題文・数値・選択肢は一切使用せず、論点のみを抽出して独自に再構成している。</p>
-    <div class="timer" id="cd">${countdown()}</div>
-    <div class="small">受験日まで</div>
+    <div class="row" style="margin-top:14px">
+      <label class="small" for="examDate">受験日（任意）</label>
+      <input type="date" id="examDate" value="${/^\d{4}-\d{2}-\d{2}$/.test(store.get("examDate",""))?store.get("examDate",""):""}">
+      <span class="timer" id="cd">${countdown()}</span>
+    </div>
   </section>
   <div class="cardGrid">
     <section class="panel sm"><span class="bl"></span><span class="br"></span>
       <h2 id="s2">B. 重み付けの方針</h2>
-      <p class="lead">高校数学Bで扱う内容(二項分布・正規分布・標本平均の分布・母平均の区間推定・仮説検定の初歩)は既習として重み1、<b>数B範囲外</b>(χ²・t・F分布、母分散・母比率の推測、2標本検定、適合度・独立性の検定、分散分析、回帰の推測、指数・時系列、標本調査法、実験計画)は重み2、さらに<b>過去に誤答した論点</b>は重み3として出題頻度を上げている。</p>
+      <p class="lead">高校数学Bで扱う内容(二項分布・正規分布・標本平均の分布・母平均の区間推定・仮説検定の初歩)は既習として重み1、<b>数B範囲外</b>(χ²・t・F分布、母分散・母比率の推測、2標本検定、適合度・独立性の検定、分散分析、回帰の推測、指数・時系列、標本調査法、実験計画)は重み2、さらに<b>作者が過去に誤答した論点</b>は重み3として出題頻度を上げている。</p>
     </section>
     <section class="panel sm"><span class="bl"></span><span class="br"></span>
       <h2 id="s3">C. 使い方</h2>
@@ -2880,6 +2891,14 @@ function render(){
         const q=cards[+el.dataset.i];
         if(q && q.sel!==undefined) gradeCard(el,q,true);
       });
+    };
+  }
+  if(tab==="home"){
+    document.getElementById("homePractice").onclick=()=>{ tab="practice"; render(); };
+    document.getElementById("homeExam").onclick=()=>{ tab="exam"; render(); };
+    document.getElementById("examDate").onchange=e=>{
+      store.set("examDate", e.target.value);
+      document.getElementById("cd").textContent=countdown(); specline();
     };
   }
   if(tab==="exam") document.getElementById("start").onclick=startExam;
